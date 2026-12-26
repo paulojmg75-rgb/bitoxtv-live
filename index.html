@@ -11,7 +11,7 @@
 </style>
 </head>
 <body>
-<script>window.APP_REV=152;(function(){try{if(window.__LIVE||(location.hostname!=="localhost"&&location.protocol!=="file:"))return;var h=localStorage.getItem("bitox_live"),r=+localStorage.getItem("bitox_live_rev")||0;if(!h||r<=window.APP_REV)return;var n=+localStorage.getItem("bitox_live_try")||0;if(n>=3){localStorage.removeItem("bitox_live");localStorage.removeItem("bitox_live_rev");return;}localStorage.setItem("bitox_live_try",String(n+1));window.__LIVE=r;document.open();document.write(h);document.close();}catch(e){}})();</script>
+<script>window.APP_REV=153;(function(){try{if(window.__LIVE||(location.hostname!=="localhost"&&location.protocol!=="file:"))return;var h=localStorage.getItem("bitox_live"),r=+localStorage.getItem("bitox_live_rev")||0;if(!h||r<=window.APP_REV)return;var n=+localStorage.getItem("bitox_live_try")||0;if(n>=3){localStorage.removeItem("bitox_live");localStorage.removeItem("bitox_live_rev");return;}localStorage.setItem("bitox_live_try",String(n+1));window.__LIVE=r;document.open();document.write(h);document.close();}catch(e){}})();</script>
 <title>BitoxTV</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
@@ -1313,13 +1313,14 @@ function lgUrl(u){
   u=String(u||'');
   if(!lgIsHttp(u))return safeHttp(u);
   if(S.imgs===false)return '';
+  if(IS_APP)return safeHttp(u); /* app Android: mostra o logótipo diretamente, sem passar pelo servidor (poupa tráfego) */
   if(LG.off)return LGDESK?'':safeHttp(u);
   if(LG.mem.has(u))return LG.mem.get(u);
   if(!LGDESK&&LG.cors[hostOf(u)])return safeHttp(u);
   lgQueue(u,true);
   return '';
 }
-const lgPend=u=>lgIsHttp(u)&&S.imgs!==false&&!LG.off&&!LG.mem.has(u)&&!LG.cors[hostOf(u)];
+const lgPend=u=>lgIsHttp(u)&&S.imgs!==false&&!IS_APP&&!LG.off&&!LG.mem.has(u)&&!LG.cors[hostOf(u)];
 function lgSlot(u,attrs){const s=lgUrl(u);return{a:(!s&&lgPend(u))?' data-lgu="'+esc(u)+'"':'',i:s?'<img'+(attrs||'')+' src="'+esc(s)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">':''};}
 function lgPump(){
   if(!LG.ready)return;
@@ -1373,6 +1374,7 @@ function lgFlush(){
 }
 /* guarda os logótipos de todos os canais da lista, devagar e em segundo plano */
 function lgCrawl(src){
+  return; /* r153: já não se descarregam todos os logótipos de uma vez (gastava milhares de pedidos ao servidor); só os que aparecem no ecrã */
   if(!src||!src.channels||LG.off)return;
   const key=src.id+':'+src.channels.length;if(LG.crawled===key)return;LG.crawled=key;
   const seen=new Set();

@@ -7,10 +7,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>:root{padding:0 0 env(safe-area-inset-bottom,0px);color-scheme:dark}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<style>:root{padding:0 0 env(safe-area-inset-bottom,0px);color-scheme:dark}body{margin:0}[hidden]{display:none!important}img{max-width:100%}.linkacct{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;margin-top:14px;padding:12px 14px;border:1px solid var(--line,rgba(128,128,128,.25));border-radius:14px}.linkacct .pinhint{margin:0;min-width:0;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
-<script>window.APP_REV=150;(function(){try{if(window.__LIVE||(location.hostname!=="localhost"&&location.protocol!=="file:"))return;var h=localStorage.getItem("bitox_live"),r=+localStorage.getItem("bitox_live_rev")||0;if(!h||r<=window.APP_REV)return;var n=+localStorage.getItem("bitox_live_try")||0;if(n>=3){localStorage.removeItem("bitox_live");localStorage.removeItem("bitox_live_rev");return;}localStorage.setItem("bitox_live_try",String(n+1));window.__LIVE=r;document.open();document.write(h);document.close();}catch(e){}})();</script>
+<script>window.APP_REV=152;(function(){try{if(window.__LIVE||(location.hostname!=="localhost"&&location.protocol!=="file:"))return;var h=localStorage.getItem("bitox_live"),r=+localStorage.getItem("bitox_live_rev")||0;if(!h||r<=window.APP_REV)return;var n=+localStorage.getItem("bitox_live_try")||0;if(n>=3){localStorage.removeItem("bitox_live");localStorage.removeItem("bitox_live_rev");return;}localStorage.setItem("bitox_live_try",String(n+1));window.__LIVE=r;document.open();document.write(h);document.close();}catch(e){}})();</script>
 <title>BitoxTV</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
@@ -831,6 +832,7 @@ html.wide .stage.playing:not(.watching) .seek,html.wide .stage.playing:not(.watc
         <p id="addStatus" class="status" role="status"></p>
       </form>
     </div>
+    <div class="linkacct" id="linkAcct" hidden><p class="pinhint" id="linkAcctT"></p><button class="btn" id="linkOut" type="button" data-nav></button></div>
   </section>
 
   <section id="vHome" class="view home" hidden><div id="homeBody" class="home" style="overflow:visible"></div></section>
@@ -1055,7 +1057,7 @@ window.BXA=(function(){
 })();
 </script>
 <script>
-(()=>{
+window.__bitoxMain=()=>{
 'use strict';
 const KEY='zappio.v1';
 const $=(s,r=document)=>r.querySelector(s);
@@ -1538,7 +1540,14 @@ function go(name){
     if(el&&(!matchMedia('(hover:hover)').matches||name!=='link'))el.focus({preventScroll:true});
   });
 }
+function renderLinkAcct(){
+  const b=$('#linkAcct');if(!b)return;
+  const on=typeof LICON!=='undefined'&&LICON&&S.screen==='link'&&S.lic&&S.lic.email;
+  b.hidden=!on;if(!on)return;
+  $('#linkAcctT').textContent=S.lic.email;$('#linkOut').textContent=tr('licOut');
+}
 function renderTop(){
+  renderLinkAcct();
   const src=cur(),has=S.sources.length>0,xt=!!src&&src.type==='xtream';
   $('#nav').hidden=!has||S.screen==='lang'||S.screen==='link'||S.screen==='home';
   $('#hdBtns').hidden=!(has&&S.screen==='home');
@@ -4063,11 +4072,13 @@ $('#lic').addEventListener('click',async e=>{
 });
 $('#lic').addEventListener('keydown',e=>{if(e.key==='Enter'&&S.licView==='login'&&e.target.tagName==='INPUT')licAuth('in');});
 function renderLicBox(){
+  renderLinkAcct();
   const sec=$('#licSec');if(!sec)return;
   sec.hidden=!LICON;if(!LICON)return;
   $('#licBox').innerHTML='<p class="pinhint">'+esc(S.lic.email)+' · '+esc(licOk()?licDate():'—')+'</p><div class="setrow"><button class="btn" id="licOut2" type="button" data-nav>'+esc(tr('licOut'))+'</button></div>';
 }
 $('#licBox').addEventListener('click',e=>{if(e.target.closest('#licOut2')){licClear();closeModal(true);licApply();}});
+$('#linkOut').addEventListener('click',()=>{licClear();closeModal(true);licApply();renderLinkAcct();});
 setInterval(()=>{if(!LICON)return;if(S.licLock&&S.licView==='pending'&&!S.licBusy)licCheck();else if(!S.licLock&&!licOk())licApply();else if(!S.licLock&&Date.now()-S.lic.chk>36e5)licCheck();},15000);
 
 /* ---------- arranque ---------- */
@@ -4090,6 +4101,16 @@ if(LICON){licLoad();if(S.lic.ref&&licOk())renderLicBox();else licApply();if(S.li
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!IS_APP)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const CapApp=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
 if(CapApp&&CapApp.addListener)CapApp.addListener('backButton',()=>{if(!handleBack()&&CapApp.exitApp)CapApp.exitApp();});
+};
+/* Na app Android, quando a página vem da atualização online (OTA), este código corre antes de a ponte do Capacitor estar pronta.
+   Sem esperar, a app julgava-se um navegador: sem leitor nativo (ExoPlayer) e sem atualização online. Espera até 3 s por ela. */
+(function(){
+  var ua=navigator.userAgent||'',t0=Date.now();
+  var wv=/;\s*wv\)/.test(ua)||(/Android/.test(ua)&&location.hostname==='localhost');
+  function ok(){try{var C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin&&C.isPluginAvailable&&C.isPluginAvailable('ZappioPlayer'));}catch(e){return false;}}
+  function go(){if(window.__bitoxRan)return;window.__bitoxRan=1;window.__bitoxMain();}
+  function tick(){if(ok()||Date.now()-t0>3000)go();else setTimeout(tick,40);}
+  if(wv)tick();else go();
 })();
 </script>
 
